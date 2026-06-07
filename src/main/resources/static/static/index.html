@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mec Control - Painel Operacional</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+</head>
+<body class="bg-slate-100 font-sans text-slate-800">
+
+<header class="bg-[#005088] text-white shadow-md">
+    <div class="container mx-auto px-6 py-4 flex justify-between items-center">
+        <div class="flex items-center space-x-3">
+            <i class="fa-solid fa-gears text-[#F29100] text-3xl"></i>
+            <h1 class="text-2xl font-bold tracking-wide">Mec Control</h1>
+        </div>
+        <span class="bg-[#F29100] text-white px-3 py-1 rounded-full text-xs font-semibold uppercase tracking-wider">
+                Jovem Programador - Senac SC
+            </span>
+    </div>
+</header>
+
+<main class="container mx-auto px-6 py-8 grid grid-cols-1 lg:grid-cols-3 gap-8">
+
+    <section class="bg-white rounded-xl shadow-md p-6 h-fit border border-slate-200">
+        <h2 class="text-xl font-bold text-[#005088] mb-6 flex items-center gap-2">
+            <i class="fa-solid fa-file-circle-plus text-[#F29100]"></i> Nova Ordem de Serviço
+        </h2>
+
+        <form id="formOS" class="space-y-4">
+            <div class="border-b border-slate-100 pb-3">
+                <span class="text-xs font-bold uppercase tracking-wider text-slate-400 block mb-2">Dados do Cliente</span>
+                <input type="text" id="cliNome" placeholder="Nome Completo" class="w-full p-2 border rounded mb-2 text-sm focus:outline-[#005088]" required>
+                <input type="text" id="cliCpf" placeholder="CPF ou CNPJ" class="w-full p-2 border rounded text-sm focus:outline-[#005088]" required>
+            </div>
+
+            <div class="border-b border-slate-100 pb-3">
+                <span class="text-xs font-bold uppercase tracking-wider text-slate-400 block mb-2">Dados do Veículo</span>
+                <div class="grid grid-cols-2 gap-2 mb-2">
+                    <input type="text" id="veiPlaca" placeholder="Placa" class="p-2 border rounded text-sm focus:outline-[#005088]" required>
+                    <input type="text" id="veiModelo" placeholder="Modelo (Ex: Civic)" class="p-2 border rounded text-sm focus:outline-[#005088]" required>
+                </div>
+                <div class="grid grid-cols-2 gap-2">
+                    <input type="text" id="veiMarca" placeholder="Marca (Ex: Honda)" class="p-2 border rounded text-sm focus:outline-[#005088]" required>
+                    <input type="number" id="veiAno" placeholder="Ano" class="p-2 border rounded text-sm focus:outline-[#005088]" required>
+                </div>
+            </div>
+
+            <div class="border-b border-slate-100 pb-3">
+                <span class="text-xs font-bold uppercase tracking-wider text-slate-400 block mb-2">Item / Serviço Inicial</span>
+                <input type="text" id="itemDesc" placeholder="Descrição (Ex: Troca de Pastilhas)" class="w-full p-2 border rounded mb-2 text-sm focus:outline-[#005088]" required>
+                <div class="grid grid-cols-2 gap-2">
+                    <input type="number" id="itemQtd" placeholder="Qtd" value="1" class="p-2 border rounded text-sm focus:outline-[#005088]" required>
+                    <input type="number" id="itemValor" placeholder="Valor Unitário (R$)" class="p-2 border rounded text-sm focus:outline-[#005088]" required>
+                </div>
+            </div>
+
+            <div>
+                <span class="text-xs font-bold uppercase tracking-wider text-slate-400 block mb-2">Mecânicos Escalados</span>
+                <div class="space-y-1">
+                    <label class="flex items-center text-sm"><input type="checkbox" name="mecanicos" value="Mecânico Pedro Silva" class="mr-2" checked> Pedro Silva</label>
+                    <label class="flex items-center text-sm"><input type="checkbox" name="mecanicos" value="Mecânico João Souza" class="mr-2" checked> João Souza</label>
+                </div>
+            </div>
+
+            <button type="submit" class="w-full bg-[#005088] hover:bg-[#003d66] text-white font-bold py-2 px-4 rounded transition-all flex justify-center items-center gap-2 shadow mt-4">
+                <i class="fa-solid fa-paper-plane"></i> Emitir Ordem de Serviço
+            </button>
+        </form>
+    </section>
+
+    <section class="lg:col-span-2">
+        <div class="flex justify-between items-center mb-6">
+            <h2 class="text-xl font-bold text-[#005088] flex items-center gap-2">
+                <i class="fa-solid fa-folder-open text-[#F29100]"></i> Painel de Ordens de Serviço
+            </h2>
+            <button onclick="carregarOrdens()" class="bg-slate-200 hover:bg-slate-300 text-slate-700 font-semibold py-1.5 px-3 rounded text-sm flex items-center gap-2 transition-all">
+                <i class="fa-solid fa-rotate"></i> Atualizar Quadro
+            </button>
+        </div>
+
+        <div id="quadroOS" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+        </div>
+    </section>
+</main>
+
+<script>
+    const API_URL = 'http://localhost:8080/api/ordens-servico';
+
+    // 1. CARREGAR TODAS AS O.S. DO MONGO
+    async function carregarOrdens() {
+        const quadro = document.getElementById('quadroOS');
+        quadro.innerHTML = '<div class="text-slate-400 text-sm italic col-span-2">Carregando dados do banco NoSQL...</div>';
+
+        try {
+            const response = await fetch(API_URL);
+            if (!response.ok) throw new Error("Erro ao ler API");
+            const ordens = await response.getJson ? await response.json() : await response.json();
+
+            quadro.innerHTML = '';
+            if(ordens.length === 0) {
+                quadro.innerHTML = '<div class="text-slate-400 text-sm italic col-span-2">Nenhuma Ordem de Serviço encontrada no MongoDB.</div>';
+                return;
+            }
+
+            ordens.forEach(os => {
+                // Configuração de cores por status
+                let statusColor = "bg-yellow-100 text-yellow-800 border-yellow-300";
+                let acoesHTML = `<button onclick="alterarStatus('${os.id}', 'EM_ANDAMENTO')" class="w-full bg-amber-500 hover:bg-amber-600 text-white text-xs font-bold py-1.5 px-2 rounded flex items-center justify-center gap-1 transition-all"><i class="fa-solid fa-play"></i> Iniciar Reparo</button>`;
+
+                if (os.status === "EM_ANDAMENTO") {
+                    statusColor = "bg-blue-100 text-blue-800 border-blue-300";
+                    acoesHTML = `<button onclick="finalizarOS('${os.id}')" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold py-1.5 px-2 rounded flex items-center justify-center gap-1 transition-all"><i class="fa-solid fa-check-double"></i> Finalizar e Fechar</button>`;
+                } else if (os.status === "CONCLUIDA") {
+                    statusColor = "bg-emerald-100 text-emerald-800 border-emerald-300";
+                    acoesHTML = `<span class="text-xs text-emerald-600 font-bold italic flex items-center justify-center gap-1 py-1"><i class="fa-solid fa-circle-check"></i> Pronto para Entrega</span>`;
+                }
+
+                const card = document.createElement('div');
+                card.className = "bg-white rounded-xl shadow p-5 border-l-4 border-[#005088] flex flex-col justify-between space-y-4";
+                card.innerHTML = `
+                    <div>
+                        <div class="flex justify-between items-start mb-2">
+                            <span class="text-xs font-mono font-bold text-slate-400">${os.numeroOS || 'Sem Número'}</span>
+                            <span class="px-2 py-0.5 border rounded-full text-[10px] font-bold uppercase tracking-wider ${statusColor}">${os.status}</span>
+                        </div>
+                        <h3 class="font-bold text-lg text-slate-800">${os.cliente?.nome || 'Cliente não informado'}</h3>
+                        <p class="text-xs text-slate-500 mb-3"><i class="fa-solid fa-car"></i> ${os.veiculo?.marca} ${os.veiculo?.modelo} (${os.veiculo?.cor}) - Placa: <strong>${os.veiculo?.placa}</strong></p>
+
+                        <div class="bg-slate-50 rounded p-2.5 text-xs text-slate-600 space-y-1">
+                            <p class="font-semibold text-slate-700">Mecânicos na O.S.:</p>
+                            <p class="italic">${os.mecanicos ? os.mecanicos.join(', ') : 'Nenhum'}</p>
+                        </div>
+                    </div>
+
+                    <div class="pt-2 border-t border-slate-100 flex justify-between items-center">
+                        <div>
+                            <span class="text-[10px] text-slate-400 block uppercase font-bold">Total da O.S.</span>
+                            <span class="text-lg font-bold text-[#005088]">R$ ${os.valorTotalOS ? os.valorTotalOS.toFixed(2) : '0,00'}</span>
+                        </div>
+                        <div class="w-1/2">${acoesHTML}</div>
+                    </div>
+                `;
+                quadro.appendChild(card);
+            });
+        } catch (err) {
+            quadro.innerHTML = '<div class="text-red-500 text-sm font-bold col-span-2">⚠️ Erro de Conexão: Certifique-se de que a API do Spring Boot está rodando em http://localhost:8080</div>';
+        }
+    }
+
+    // 2. DISPARAR POST PARA CRIAR NOVA O.S.
+    document.getElementById('formOS').addEventListener('submit', async (e) => {
+        e.preventDefault();
+
+        // Captura mecânicos checados
+        const mecSelecionados = [];
+        document.querySelectorAll('input[name="mecanicos"]:checked').forEach(cb => mecSelecionados.push(cb.value));
+
+        // Monta o payload JSON idêntico ao exigido pela nossa API Java
+        const payload = {
+            cliente: {
+                nome: document.getElementById('cliNome').value,
+                cpfCnpj: document.getElementById('cliCpf').value
+            },
+            veiculo: {
+                placa: document.getElementById('veiPlaca').value,
+                modelo: document.getElementById('veiModelo').value,
+                marca: document.getElementById('veiMarca').value,
+                ano: parseInt(document.getElementById('veiAno').value)
+            },
+            itens: [{
+                descricao: document.getElementById('itemDesc').value,
+                quantidade: parseInt(document.getElementById('itemQtd').value),
+                valorUnitario: parseFloat(document.getElementById('itemValor').value)
+            }],
+            mecanicos: mecSelecionados,
+            status: "ABERTA"
+        };
+
+        try {
+            const response = await fetch(API_URL, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(payload)
+            });
+
+            if (response.ok) {
+                document.getElementById('formOS').reset();
+                carregarOrdens();
+            } else {
+                alert("Erro ao salvar O.S. Verifique o console do Spring Boot.");
+            }
+        } catch (err) {
+            alert("API offline. Ligue o servidor do IntelliJ.");
+        }
+    });
+
+    // 3. ENTRAR EM ANDAMENTO (PATCH)
+    async function alterarStatus(id, novoStatus) {
+        try {
+            const response = await fetch(`${API_URL}/${id}`, {
+                method: 'PATCH',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ status: novoStatus })
+            });
+            if (response.ok) carregarOrdens();
+        } catch (err) {
+            alert("Erro ao alterar status.");
+        }
+    }
+
+    // 4. FINALIZAR O.S. (PUT)
+    async function finalizarOS(id) {
+        try {
+            const response = await fetch(`${API_URL}/${id}/finalizar`, {
+                method: 'PUT'
+            });
+            if (response.ok) carregarOrdens();
+        } catch (err) {
+            alert("Erro ao finalizar O.S.");
+        }
+    }
+
+    // Inicialização automática
+    window.onload = carregarOrdens;
+</script>
+</body>
+</html>
